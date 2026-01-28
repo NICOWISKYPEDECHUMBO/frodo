@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Controle de Guias / Remessas</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="title">
+          <h1>Controle de Guias / Remessas</h1>
+          <p class="subtitle">Cole GUIAS (detalhado) e/ou SADT (status). O sistema cruza pelos critérios selecionados.</p>
+        </div>
+        <div class="actions">
+          <div class="matchCtrl headerMatch">
+            <span class="matchLabel">Cruzamento</span>
+            <button id="matchBtn" class="btn small" type="button" aria-haspopup="true" aria-expanded="false">Nº Guia</button>
+            <div id="matchMenu" class="dropdown" hidden>
+              <div class="dropdownTitle">Escolha 1–4. Para encontrar igual, todos os selecionados devem bater.</div>
+              <label class="opt"><input type="checkbox" value="guia" checked /> Nº Guia</label>
+              <label class="opt"><input type="checkbox" value="nome" /> Nome</label>
+              <label class="opt"><input type="checkbox" value="remessa" /> Remessa</label>
+              <label class="opt"><input type="checkbox" value="exame" /> Exame</label>
+              <div class="dropdownFoot">Dica: se marcar 2, precisa bater os 2; se marcar 3, os 3; etc.</div>
+            </div>
+          </div>
+          <button id="btnOpenGuias" class="btn primary">Importar GUIAS</button>
+          <button id="btnOpenSadt" class="btn">Importar SADT</button>
+          <button id="btnExportAll" class="btn">Baixar JSON</button>
+          <button id="btnImportJson" class="btn">Carregar JSON</button>
+          <input id="fileImport" type="file" accept="application/json" hidden />
+          <button id="btnClear" class="btn danger">Zerar tudo</button>
+        </div>
+      </header>
+
+      <main class="grid">
+        <section class="card">
+          <div class="cardHead">
+            <h2>Resumo</h2>
+            <div id="toast" class="toast" aria-live="polite"></div>
+          </div>
+          <div id="dropZone" class="dropZone" hidden>
+            Solte aqui um arquivo .json exportado pelo sistema para carregar.
+          </div>
+          <div class="kpis">
+            <div class="kpi">
+              <div class="kpiLabel">Total (GUIAS)</div>
+              <div id="kpiTotal" class="kpiValue">R$ 0,00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpiLabel">Pago (cruzado SADT)</div>
+              <div id="kpiPago" class="kpiValue">R$ 0,00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpiLabel">Falta</div>
+              <div id="kpiFalta" class="kpiValue">R$ 0,00</div>
+            </div>
+          </div>
+          <!-- (removido) Listas de Status/Situação: manter apenas o Resumo (valores) -->
+        </section>
+
+        <section class="card">
+          <div class="cardHead">
+            <h2>Totais por Remessa</h2>
+            <div class="hint">Total = soma valores das GUIAS. Pago/Falta cruzando SADT (Pago).</div>
+          </div>
+          <div class="tableWrap">
+            <table class="table" id="tblRemessas">
+              <thead>
+                <tr>
+                  <th>Remessa</th>
+                  <th class="num">Total</th>
+                  <th class="num">Pago</th>
+                  <th class="num">Falta</th>
+                  <th class="num">Qtd Guias</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card full" id="gameCard">
+          <div class="cardHead">
+            <h2>Streets of PDF – Turbo Edition (no site)</h2>
+            <div class="hint">Cada linha adicionada na tabela <b>GUIAS</b> vira um inimigo no jogo. Você também pode adicionar PDFs direto. Clique no inimigo para focar e bater, clique no chão para andar. Vida infinita.</div>
+          </div>
+
+          <div class="gameOuter">
+            <div class="gameContainer" id="game-container">
+              <canvas id="gameCanvas" width="800" height="450"></canvas>
+              <div class="gameScanlines" aria-hidden="true"></div>
+
+              <div class="gameHud" id="gameHud">
+                <div class="hudLeft">
+                  <div class="hudBox">
+                    <div class="lifeBarContainer">
+                      <span style="color:#ffeb3b">HERO</span>
+                      <div class="lifeBar"><div class="lifeFill" id="heroLifeFill"></div></div>
+                    </div>
+                  </div>
+
+                  <div class="hudBox killsBox">
+                    <div style="color:#ff0055; font-size:12px;">KILLS</div>
+                    <div class="row" style="justify-content:center; gap:10px; align-items:center; margin-top:6px">
+                      <b id="kill-count" style="font-size:16px">0</b>
+                      <button id="btnGameResetKills" class="btn tiny danger" type="button">RESET</button>
+                    </div>
+                  </div>
+
+                  <div class="hudBox">
+                    <span class="mini">Inimigos: <b id="gameEnemyCount">0</b></span>
+                  </div>
+                </div>
+
+                <div class="hudRight">
+                  <div class="hudBox" style="text-align:right">
+                    SCORE: <b id="score" style="color:#00e676">0</b>
+                  </div>
+
+                  <div class="hudBox" style="display:flex; flex-direction:column; gap:8px; align-items:stretch">
+                    <label class="btn file tiny" for="pdf-upload">📁 Add PDFs
+                      <input type="file" id="pdf-upload" multiple accept=".pdf">
+                    </label>
+                    <button id="btnSaveGame" class="btn tiny" type="button">💾 Save JSON</button>
+                    <label class="btn file tiny" for="json-upload">📂 Load JSON
+                      <input type="file" id="json-upload" accept=".json">
+                    </label>
+                    <button id="btnGameCenter" class="btn tiny" type="button">Centralizar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hint" style="margin-top:10px" id="dropZone">
+              Dica: ao importar/adicionar linhas em GUIAS, os bonecos aparecem aqui. Você pode adicionar PDFs pelo botão “Add PDFs”.
+            </div>
+          </div>
+        </section>
+
+        <section class="card full">
+          <div class="cardHead">
+            <h2>GUIAS (Detalhado)</h2>
+            <div class="row">
+              <input id="search" class="input" placeholder="Filtrar por qualquer coisa (guia, nome, remessa, exame, fonte, status...)" />
+              <span id="countGuias" class="muted"></span>
+              <button id="btnExportGuias" class="btn small" type="button">JSON (GUIAS)</button>
+              <button id="btnClearGuias" class="btn danger small" type="button">Limpar GUIAS</button>
+            </div>
+          </div>
+          <div class="tableWrap">
+            <table class="table" id="tblGuias">
+              <thead>
+                <tr>
+                  <th>Nº Guia</th>
+                  <th>Remessa</th>
+                  <th>Nome</th>
+                  <th>Exame/Descrição</th>
+                  <th class="num">Valor</th>
+                  <th>Fonte</th>
+                  <th>Situação</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card full">
+          <div class="cardHead">
+            <div>
+              <h2>SADT (Status Importado)</h2>
+              <div class="hint">Aqui aparece TUDO que você colar do SADT, mesmo sem remessa.</div>
+            </div>
+            <div class="row">
+              <button id="btnExportSadt" class="btn small" type="button">JSON (SADT)</button>
+              <button id="btnClearSadt" class="btn danger small" type="button">Limpar SADT</button>
+              <span id="countSadt" class="muted"></span>
+            </div>
+          </div>
+          <div class="tableWrap">
+            <table class="table" id="tblSadt">
+              <thead>
+                <tr>
+                  <th>Nº Guia</th>
+                  <th>Nome</th>
+                  <th>Situação</th>
+                  <th>Status</th>
+                  <th>Remessa</th>
+                  <th>Lote</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- Modal -->
+      <div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modalBox">
+          <div class="modalHead">
+            <h3 id="modalTitle">Importar</h3>
+            <button id="btnCloseModal" class="btn">Fechar</button>
+          </div>
+          <p class="hint" id="modalHint"></p>
+          <textarea id="pasteArea" class="textarea" placeholder="Cole aqui..."></textarea>
+          <div class="modalActions">
+            <button id="btnClearPaste" class="btn">Limpar texto</button>
+            <button id="btnImport" class="btn primary">Importar</button>
+          </div>
+          <div id="modalDiag" class="diag"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
